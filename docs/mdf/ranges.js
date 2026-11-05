@@ -117,6 +117,18 @@
     };
   }
 
-  var api = { features: features, flopWeight: flopWeight, turnWeight: turnWeight, weightFn: weightFn, straightOuts: straightOuts, preWeight: preWeight };
+  /* Per-combo street weights: pre = share in the preflop call range,
+     flop/turn = share that keeps calling on that street (given it got there). */
+  function stagesFn(spot, board) {
+    var flop = board.slice(0, 3), turn = board.slice(0, 4);
+    return function (hi, lo) {
+      var pre = preWeight(spot, hi, lo);
+      var f = pre ? flopWeight(features([hi, lo], flop)) : 0;
+      var t = pre && f ? turnWeight(features([hi, lo], turn)) : 0;
+      return { pre: pre, flop: f, turn: t };
+    };
+  }
+
+  var api = { stagesFn: stagesFn, features: features, flopWeight: flopWeight, turnWeight: turnWeight, weightFn: weightFn, straightOuts: straightOuts, preWeight: preWeight };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.RANGES = api;
 })(this);

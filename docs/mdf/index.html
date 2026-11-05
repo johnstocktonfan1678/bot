@@ -23,7 +23,7 @@
   --bg: #eaf1f4; --surface: #ffffff; --line: #d3dee4; --fg: #13222c; --muted: #587080;
   --accent: #1f6fa8; --accent-fg: #ffffff;
   --call: #2b7cb8; --call-fg: #ffffff; --fold: #dfe6ea; --fold-fg: #3d5260; --blocked: #f3f6f7; --blocked-fg: #b6c3cb;
-  --edge: #e2a930; --range: #4b8f6e; --range-fg: #ffffff; --range-fg-soft: #1d3a2c; --suit-black-ui: #13222c; --cell: #c9d6de; --cell-fg: #13222c;
+  --edge: #e2a930; --st-pre: #e4e9ec; --st-flop: #cdbf9f; --st-turn: #e0a24f; --st-river: #d9604c; --st-call: #2b7cb8; --range: #4b8f6e; --range-fg: #ffffff; --range-fg-soft: #1d3a2c; --suit-black-ui: #13222c; --cell: #c9d6de; --cell-fg: #13222c;
   --card: #fbfaf6; --card-line: #cdd2d4; --suit-black: #13222c; --suit-red: #c33a2e;
   --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --brand: "Fredoka", ui-rounded, "SF Pro Rounded", -apple-system, sans-serif;
@@ -34,7 +34,7 @@
   --bg: #0f1b22; --surface: #172630; --line: #263945; --fg: #e6eef2; --muted: #8fa6b3;
   --accent: #4da3dc; --accent-fg: #0b1820;
   --call: #3b8fcc; --call-fg: #06131b; --fold: #2c404c; --fold-fg: #a9bcc7; --blocked: #131f26; --blocked-fg: #3a4c57;
-  --edge: #f0bb45; --range: #4fa37c; --range-fg: #06160e; --range-fg-soft: #d6efe2; --suit-black-ui: #e6eef2; --cell: #2a3d49; --cell-fg: #dfe8ed;
+  --edge: #f0bb45; --st-pre: #1c2a33; --st-flop: #5a5040; --st-turn: #9a6a2a; --st-river: #b0493a; --st-call: #3b8fcc; --range: #4fa37c; --range-fg: #06160e; --range-fg-soft: #d6efe2; --suit-black-ui: #e6eef2; --cell: #2a3d49; --cell-fg: #dfe8ed;
   --card: #f4f2ec; --card-line: #f4f2ec;
   color-scheme: dark;
 } }
@@ -42,7 +42,7 @@
   --bg: #0f1b22; --surface: #172630; --line: #263945; --fg: #e6eef2; --muted: #8fa6b3;
   --accent: #4da3dc; --accent-fg: #0b1820;
   --call: #3b8fcc; --call-fg: #06131b; --fold: #2c404c; --fold-fg: #a9bcc7; --blocked: #131f26; --blocked-fg: #3a4c57;
-  --edge: #f0bb45; --range: #4fa37c; --range-fg: #06160e; --range-fg-soft: #d6efe2; --suit-black-ui: #e6eef2; --cell: #2a3d49; --cell-fg: #dfe8ed;
+  --edge: #f0bb45; --st-pre: #1c2a33; --st-flop: #5a5040; --st-turn: #9a6a2a; --st-river: #b0493a; --st-call: #3b8fcc; --range: #4fa37c; --range-fg: #06160e; --range-fg-soft: #d6efe2; --suit-black-ui: #e6eef2; --cell: #2a3d49; --cell-fg: #dfe8ed;
   --card: #f4f2ec; --card-line: #f4f2ec;
   color-scheme: dark;
 }
@@ -169,6 +169,20 @@ details.ladder summary { font-size: 15px; font-weight: 600; color: var(--accent)
 .grid:not(.revealed) .cell.inr.dense { color: var(--range-fg); }
 .combos em { font-style: normal; font-family: var(--ui); font-size: 11px; color: var(--muted); margin-left: 3px; }
 .fine { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* street funnel */
+.funnel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.funnel div { display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 9px; border-radius: 12px; background: var(--bg); min-width: 0; border-top: 4px solid var(--c); }
+.funnel .v { font-size: 20px; font-weight: 700; line-height: 1.1; }
+.funnel .s { font-size: 11px; color: var(--muted); line-height: 1.25; }
+.sgrid .cell { color: var(--fg); text-shadow: 0 0 3px var(--surface), 0 0 1px var(--surface); background: var(--g); cursor: default; }
+.sgrid .cell.none { background: var(--blocked); color: var(--blocked-fg); text-shadow: none; }
+.sgrid .cell.sel { outline: 3px solid var(--fg); outline-offset: -1px; }
+.skey { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 13px; color: var(--muted); }
+.skey span { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.skey i { flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--c); border: 1px solid var(--line); }
+.skey b { margin-left: auto; color: var(--fg); font-weight: 600; font-family: var(--num); font-variant-numeric: tabular-nums; }
+.panel h3 { margin: 0; font-size: 16px; font-weight: 700; text-wrap: balance; }
 </style>
 
 </head>
@@ -343,6 +357,51 @@ function pick(lab) {
     return `<div class="${cut ? "cut" : ""}"><span class="nm"><i style="--p:${p.toFixed(0)}%"></i>${G.name}</span><span class="n num">${fmtN(G.count)}</span><span class="r num">${range}</span></div>`;
   }).join("");
 
+
+  // How the range shrank, street by street, over every combo the board allows.
+  const stage = R.stagesFn(S.spot, A.board), onBoard = new Set(A.board);
+  const KEYS = ["call", "river", "turn", "flop", "pre"];
+  const COL = { call: "var(--st-call)", river: "var(--st-river)", turn: "var(--st-turn)", flop: "var(--st-flop)", pre: "var(--st-pre)" };
+  const defendOf = new Map(A.combos.map(c => [c.c1 * 52 + c.c2, c.tier.defend]));
+  const sc = {}, tot = { call: 0, river: 0, turn: 0, flop: 0, pre: 0 };
+  for (let hi = 51; hi >= 0; hi--) for (let lo = hi - 1; lo >= 0; lo--) {
+    if (onBoard.has(hi) || onBoard.has(lo)) continue;
+    const st = stage(hi, lo), lab = E.classOf(hi, lo);
+    const x = sc[lab] || (sc[lab] = { n: 0, call: 0, river: 0, turn: 0, flop: 0, pre: 0 });
+    const w1 = st.pre * st.flop, w2 = w1 * st.turn, d = w2 ? defendOf.get(hi * 52 + lo) || 0 : 0;
+    const part = { pre: 1 - st.pre, flop: st.pre - w1, turn: w1 - w2, river: w2 * (1 - d), call: w2 * d };
+    x.n++;
+    for (const k of KEYS) { x[k] += part[k]; tot[k] += part[k]; }
+  }
+  const N0 = tot.flop + tot.turn + tot.river + tot.call, N1 = tot.turn + tot.river + tot.call, N2 = tot.river + tot.call;
+  let sg = "";
+  for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) {
+    const l = labelAt(i, j), x = sc[l];
+    if (!x || x.pre > x.n - 1e-9) { sg += `<div class="cell none${l === lab ? " sel" : ""}">${l}</div>`; continue; }
+    let acc = 0; const stops = [];
+    for (const k of KEYS) { const a = acc; acc += 100 * x[k] / x.n; if (acc - a > 0.01) stops.push(`${COL[k]} ${a.toFixed(1)}% ${acc.toFixed(1)}%`); }
+    sg += `<div class="cell${l === lab ? " sel" : ""}" style="--g:linear-gradient(to top, ${stops.join(", ")})">${l}</div>`;
+  }
+  const streets = `
+    <div class="panel">
+      <h3>How your range got here</h3>
+      <div class="funnel">
+        <div style="--c:var(--st-pre)"><span class="v num">${fmtN(N0)}</span><span class="s">Called preflop</span></div>
+        <div style="--c:var(--st-flop)"><span class="v num">${fmtN(N1)}</span><span class="s">Called flop</span></div>
+        <div style="--c:var(--st-turn)"><span class="v num">${fmtN(N2)}</span><span class="s">Called turn</span></div>
+        <div style="--c:var(--st-call)"><span class="v num">${fmtN(tot.call)}</span><span class="s">Call river</span></div>
+      </div>
+      <div class="grid sgrid" aria-label="Where each hand left your range">${sg}</div>
+      <div class="skey">
+        <span><i style="--c:var(--st-call)"></i>Calls river<b>${fmtN(tot.call)}</b></span>
+        <span><i style="--c:var(--st-river)"></i>Should fold river<b>${fmtN(tot.river)}</b></span>
+        <span><i style="--c:var(--st-turn)"></i>Folded turn<b>${fmtN(tot.turn)}</b></span>
+        <span><i style="--c:var(--st-flop)"></i>Folded flop<b>${fmtN(tot.flop)}</b></span>
+        <span><i style="--c:var(--st-pre)"></i>Not in preflop range</span>
+      </div>
+      <p class="fine">Each square fills bottom-up by how many of its combos ended at each street. Gray squares never called preflop or are blocked by the board.</p>
+    </div>`;
+
   $("answer").innerHTML = `
     <div class="panel">
       <div class="hand-head"><span class="cls">${lab}</span>${verdict(cellDef)}<span class="label" style="margin-left:auto">${fmtN(cell.weight)} combo${Math.abs(cell.weight - 1) < 0.05 ? "" : "s"} in range</span></div>
@@ -366,7 +425,7 @@ function pick(lab) {
       <details class="ladder"><summary>Your range, strongest to weakest</summary>
         <div class="lad"><div class="head"><span>Hand</span><span class="n">Combos</span><span class="r">Rank</span></div>${ladder}</div>
       </details>
-    </div>`;
+    </div>${streets}`;
   $("answer").hidden = false;
 }
 
