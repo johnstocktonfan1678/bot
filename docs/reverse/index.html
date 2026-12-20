@@ -177,7 +177,13 @@ async function startRec(){
   stopPlay(); getCtx(); err('');
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){ $('alt').hidden = false; err('Recording is not supported in this browser.'); return; }
   try { stream = stream && stream.active ? stream : await navigator.mediaDevices.getUserMedia({audio:true}); }
-  catch(e){ $('alt').hidden = false; err('Microphone access was blocked.'); return; }
+  catch(e){
+    $('alt').hidden = false;
+    let framed = false; try { framed = window.top !== window; } catch(x){ framed = true; }
+    if (framed) err('This viewer blocks the microphone. Open johnstocktonfan1678.github.io/bot/reverse/ in Safari (or from your home screen) to record.');
+    else if (e && e.name === 'NotFoundError') err('No microphone was found on this device.');
+    else err('Microphone access is blocked. On iPhone: Settings → Apps → Safari → Microphone → Ask or Allow, then reload this page and tap Record.');
+    return; }
   chunks = [];
   rec = new MediaRecorder(stream);
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
