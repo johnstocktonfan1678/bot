@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Say It Backwards</title>
+<meta name="claude:search" content="A party game app: tap to get a random category and a hidden secret word from it, reveal or hide the word, record a voice clip and play it back in reverse. Similar to the backwards-singing or reverse-audio challenge. One-column phone layout with big buttons.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Backwards">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c3b46">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Plan: deep teal top band with the category + secret card, recording panel below, record button big and in thumb reach. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f6f5,#0b1f24);--band:light-dark(#0c3b46,#0f2f37);--band-ink:#eafaf7;--card:light-dark(#fff,#16343c);--ink:light-dark(#12262b,#e6f2ef);--muted:light-dark(#5b7177,#8eaab0);--line:light-dark(#d6e2e0,#24444c);--accent:#ffb43a;--accent-ink:#2a1a00;--rec:#e5484d;--soft:light-dark(#e4eeec,#1b3c45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{padding-top:env(safe-area-inset-top,0px);background:var(--band)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:Fredoka,ui-rounded,"SF Pro Rounded",sans-serif;font-weight:600}
+button{font:600 17px/1.2 Fredoka,ui-rounded,-apple-system,sans-serif;min-height:52px;border-radius:14px;border:0;padding:0 18px;cursor:pointer;color:var(--ink);background:var(--soft);-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button:active:not(:disabled){transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--band);color:var(--band-ink);padding:22px 18px 30px}
+.wrap{max-width:520px;margin:0 auto}
+.top h1{margin:0 0 18px;font-size:34px;line-height:1.05}
+.lbl{font-size:13px;color:var(--muted);margin:0 0 4px}
+.top .lbl{color:#9fc9c4}
+.cat{font-size:40px;line-height:1.05;margin:0 0 16px;min-height:42px}
+.cat.empty{opacity:.55;font-size:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1 1 140px}
+.top button{background:#ffffff1f;color:var(--band-ink)}
+.top button.pri{background:var(--accent);color:var(--accent-ink)}
+.secret{margin:18px 0 0;background:var(--card);color:var(--ink);border-radius:18px;padding:16px 16px 14px;display:flex;align-items:center;gap:12px}
+.secret .big{flex:1;font-size:30px;line-height:1.1;margin:0;overflow-wrap:anywhere}
+.secret .big.hid{letter-spacing:4px;color:var(--muted)}
+.secret button{flex:none;min-width:96px;background:var(--soft);color:var(--ink)}
+</style>
+<section class="top"><div class="wrap">
+  <h1>Say It Backwards</h1>
+  <p class="lbl">Category</p>
+  <p class="cat big empty" id="cat">Tap below to start</p>
+  <div class="row">
+    <button class="pri" id="newCat">New category</button>
+    <button id="newThing" disabled>New thing</button>
+  </div>
+  <div class="secret" id="secretBox" hidden>
+    <div style="flex:1"><p class="lbl">Secret</p><p class="big hid" id="thing">••••••</p></div>
+    <button id="toggle" aria-pressed="false">Show</button>
+  </div>
+</div></section>
+
+<style>
+.rec{padding:22px 18px 40px}
+.rec h2{margin:0 0 4px;font-size:24px}
+.status{color:var(--muted);margin:0 0 16px;min-height:24px}
+.recbtn{width:100%;min-height:76px;font-size:21px;background:var(--rec);color:#fff;display:flex;align-items:center;justify-content:center;gap:12px}
+.recbtn .dot{width:18px;height:18px;border-radius:50%;background:#fff}
+.recbtn.on .dot{border-radius:4px;animation:p 1s infinite}
+@keyframes p{50%{opacity:.35}}
+.revbtn{width:100%;min-height:64px;margin-top:12px;background:var(--band);color:var(--band-ink);font-size:19px}
+.small{display:flex;gap:10px;margin-top:10px}
+.small button{flex:1;min-height:48px;font-size:16px}
+.meter{height:8px;border-radius:4px;background:var(--soft);margin:14px 0 0;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent)}
+.err{color:var(--rec);font-size:14px;margin:12px 0 0}
+.alt{margin-top:14px;font-size:14px;color:var(--muted)}
+.alt label{text-decoration:underline;cursor:pointer}
+</style>
+<section class="rec"><div class="wrap">
+  <h2>Voice clip</h2>
+  <p class="status" id="status">No clip yet. Record one, then play it in reverse.</p>
+  <button class="recbtn" id="recBtn"><span class="dot"></span><span id="recTxt">Record</span></button>
+  <button class="revbtn" id="revBtn" disabled>◀◀ Play in reverse</button>
+  <div class="small"><button id="fwdBtn" disabled>Play normally</button></div>
+  <div class="meter"><i id="bar"></i></div>
+  <p class="err" id="err" hidden></p>
+  <p class="alt" id="alt" hidden>Microphone not available here. <label for="file">Pick or record an audio file instead</label><input type="file" id="file" accept="audio/*" capture hidden></p>
+</div></section>
+
+<script>
+{
+const CATS = {
+  "Animals":["Giraffe","Penguin","Kangaroo","Octopus","Elephant","Flamingo","Hippopotamus","Squirrel","Crocodile","Butterfly","Porcupine","Cheetah","Jellyfish","Raccoon","Walrus","Chameleon","Gorilla","Hedgehog","Pelican","Armadillo"],
+  "Foods":["Spaghetti","Pancakes","Guacamole","Cheeseburger","Broccoli","Watermelon","Lasagna","Pineapple","Burrito","Cupcake","Pretzel","Sushi","Meatball","Popcorn","Cinnamon roll","Mashed potatoes","Quesadilla","Banana split","Macaroni","Avocado toast"],
+  "Movies":["Titanic","Jaws","Frozen","The Lion King","Jurassic Park","Back to the Future","Toy Story","Shrek","Star Wars","Finding Nemo","Ghostbusters","Home Alone","The Wizard of Oz","Rocky","Inception","Forrest Gump","Gladiator","Grease","Top Gun","Mean Girls"],
+  "Countries":["Australia","Brazil","Canada","Egypt","Japan","Mexico","Norway","Portugal","Switzerland","Argentina","Madagascar","Iceland","Vietnam","Kenya","Ireland","Greece","Thailand","New Zealand","Peru","Morocco"],
+  "Jobs":["Firefighter","Astronaut","Dentist","Plumber","Librarian","Lifeguard","Magician","Veterinarian","Pilot","Chef","Mail carrier","Detective","Electrician","Barber","Zookeeper","Architect","Lumberjack","Referee","Florist","Pharmacist"],
+  "Sports":["Basketball","Volleyball","Badminton","Skateboarding","Gymnastics","Hockey","Bowling","Wrestling","Lacrosse","Surfing","Archery","Table tennis","Snowboarding","Cricket","Rugby","Fencing","Golf","Baseball","Kickboxing","Water polo"],
+  "Things in a kitchen":["Refrigerator","Spatula","Toaster","Blender","Colander","Microwave","Dishwasher","Rolling pin","Cutting board","Teapot","Can opener","Whisk","Frying pan","Oven mitt","Ladle","Measuring cup","Paper towel","Cheese grater","Coffee maker","Ice cube tray"],
+  "Musical instruments":["Guitar","Trumpet","Harmonica","Accordion","Saxophone","Violin","Xylophone","Tambourine","Ukulele","Bagpipes","Piano","Trombone","Cello","Banjo","Flute","Drum kit","Harp","Clarinet","Tuba","Maracas"],
+  "Famous landmarks":["Eiffel Tower","Statue of Liberty","Big Ben","Great Wall of China","Mount Rushmore","Taj Mahal","Golden Gate Bridge","Colosseum","Stonehenge","Leaning Tower of Pisa","Niagara Falls","Grand Canyon","Sydney Opera House","Machu Picchu","Pyramids of Giza","Hollywood Sign","Space Needle","Times Square","Mount Everest","Christ the Redeemer"],
+  "Things that fly":["Helicopter","Hot air balloon","Paper airplane","Frisbee","Kite","Bumblebee","Drone","Rocket","Seagull","Boomerang","Dragonfly","Blimp","Parachute","Bat","Owl","Glider","Mosquito","Eagle","Jet","Firework"],
+  "Clothing":["Sweater","Sneakers","Pajamas","Overalls","Bow tie","Flip-flops","Raincoat","Mittens","Scarf","Tuxedo","Hoodie","Swimsuit","Sombrero","Cowboy boots","Leggings","Bathrobe","Suspenders","Beanie","Sunglasses","Necktie"],
+  "Fairy tales":["Cinderella","Rapunzel","Snow White","Pinocchio","Goldilocks","Little Red Riding Hood","Hansel and Gretel","Jack and the Beanstalk","Sleeping Beauty","Rumpelstiltskin","The Little Mermaid","Beauty and the Beast","Peter Pan","The Three Little Pigs","The Ugly Duckling","Puss in Boots","Aladdin","Thumbelina","The Frog Prince","The Gingerbread Man"],
+  "Weather":["Thunderstorm","Rainbow","Hurricane","Blizzard","Tornado","Drizzle","Heatwave","Hailstorm","Lightning","Fog","Snowflake","Sunshine","Sleet","Monsoon","Breeze","Avalanche","Frost","Cloudburst","Sandstorm","Humidity"],
+  "Things at the beach":["Sandcastle","Seashell","Sunscreen","Beach towel","Umbrella","Lifeguard tower","Surfboard","Crab","Flip-flops","Bucket and spade","Starfish","Seaweed","Volleyball net","Ice cream truck","Boardwalk","Pier","Snorkel","Sunburn","Tide pool","Lighthouse"],
+  "Board and card games":["Monopoly","Scrabble","Chess","Checkers","Uno","Jenga","Twister","Battleship","Clue","Candy Land","Connect Four","Poker","Solitaire","Go Fish","Pictionary","Yahtzee","Operation","Risk","Mancala","Dominoes"],
+  "Body parts":["Elbow","Eyebrow","Knee","Shoulder","Ankle","Belly button","Fingernail","Earlobe","Kneecap","Wrist","Tongue","Eyelash","Chin","Forehead","Thumb","Nostril","Heel","Collarbone","Hip","Pinky toe"]
+};
+const names = Object.keys(CATS);
+const $ = id => document.getElementById(id);
+let cat = null, thing = null, shown = false, lastCat = null, lastThing = null;
+
+const pick = (arr, avoid) => { let x; do x = arr[Math.floor(Math.random()*arr.length)]; while (arr.length > 1 && x === avoid); return x; };
+
+function drawSecret(){
+  $('secretBox').hidden = !thing;
+  $('thing').textContent = shown ? thing : '••••••';
+  $('thing').classList.toggle('hid', !shown);
+  $('toggle').textContent = shown ? 'Hide' : 'Show';
+  $('toggle').setAttribute('aria-pressed', shown);
+}
+$('newCat').onclick = () => {
+  cat = pick(names, lastCat); lastCat = cat; thing = null; lastThing = null; shown = false;
+  $('cat').textContent = cat; $('cat').classList.remove('empty');
+  $('newThing').disabled = false;
+  drawSecret();
+};
+$('newThing').onclick = () => {
+  thing = pick(CATS[cat], lastThing); lastThing = thing; shown = false; drawSecret();
+};
+$('toggle').onclick = () => { shown = !shown; drawSecret(); };
+
+/* ---- audio ---- */
+let ctx = null, buf = null, rev = null, src = null, rec = null, stream = null, chunks = [], raf = 0;
+const status = t => $('status').textContent = t;
+const err = t => { $('err').hidden = !t; $('err').textContent = t || ''; };
+function getCtx(){ if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+
+function stopPlay(){ if (src){ try{ src.onended = null; src.stop(); }catch(e){} src = null; } cancelAnimationFrame(raf); $('bar').style.width = '0'; }
+
+function reverseOf(b){
+  const r = getCtx().createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+  for (let c = 0; c < b.numberOfChannels; c++){ const d = b.getChannelData(c).slice(); d.reverse(); r.copyToChannel(d, c); }
+  return r;
+}
+async function setClip(blob){
+  try {
+    const ab = await blob.arrayBuffer();
+    const decoded = await new Promise((ok, no) => { const p = getCtx().decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); });
+    buf = decoded; rev = reverseOf(decoded);
+    $('revBtn').disabled = $('fwdBtn').disabled = false;
+    status(`Clip ready (${decoded.duration.toFixed(1)} s). Recording again replaces it.`);
+    err('');
+  } catch(e){ err('Could not read that recording. Try again.'); }
+}
+function play(b, label){
+  stopPlay(); const c = getCtx();
+  src = c.createBufferSource(); src.buffer = b; src.connect(c.destination);
+  const t0 = c.currentTime, d = b.duration;
+  src.onended = () => { src = null; cancelAnimationFrame(raf); $('bar').style.width = '0'; status(`Clip ready (${d.toFixed(1)} s). Recording again replaces it.`); };
+  src.start(); status(label);
+  const tick = () => { $('bar').style.width = Math.min(100, (c.currentTime - t0) / d * 100) + '%'; raf = requestAnimationFrame(tick); };
+  tick();
+}
+$('revBtn').onclick = () => rev && play(rev, 'Playing in reverse…');
+$('fwdBtn').onclick = () => buf && play(buf, 'Playing normally…');
+
+function setRecUI(on){
+  $('recBtn').classList.toggle('on', on);
+  $('recTxt').textContent = on ? 'Stop recording' : 'Record';
+  $('revBtn').disabled = $('fwdBtn').disabled = on || !buf;
+}
+async function startRec(){
+  stopPlay(); getCtx(); err('');
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){ $('alt').hidden = false; err('Recording is not supported in this browser.'); return; }
+  try { stream = stream && stream.active ? stream : await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ $('alt').hidden = false; err('Microphone access was blocked.'); return; }
+  chunks = [];
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    setRecUI(false);
+    stream.getTracks().forEach(t => t.stop()); stream = null;
+    if (chunks.length) setClip(new Blob(chunks, {type: rec.mimeType || 'audio/webm'})); else err('Nothing was recorded.');
+    rec = null;
+  };
+  rec.start(); setRecUI(true);
+  status('Recording… tap Stop when done.');
+}
+$('recBtn').onclick = () => { if (rec && rec.state === 'recording') rec.stop(); else startRec(); };
+$('file').onchange = e => { const f = e.target.files[0]; if (f){ stopPlay(); setClip(f); } e.target.value = ''; };
+}
+if ("serviceWorker" in navigator && location.protocol === "https:" && location.hostname.endsWith("github.io")) {
+  navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -5,15 +5,15 @@ Pick the spots, then answer each dealt hand with fold / call / raise. Hands on
 the edge of a range (borders, suit splits, solver mixes) come up most, and
 hands you miss come back more often.
 
-Four apps share one offline cache:
+Five apps share one offline cache:
 
-- `docs/` is the drills app, `docs/table/` plays hands against bots, `docs/painter/` paints charts from memory, `docs/mdf/` (TrainMDF) quizzes river MDF on your calling range.
-- `docs/sw.js` caches all four so they run with no connection.
+- `docs/` is the drills app, `docs/table/` plays hands against bots, `docs/painter/` paints charts from memory, `docs/mdf/` (TrainMDF) quizzes river MDF on your calling range, `docs/reverse/` (Say It Backwards) deals a random category and hidden word and plays a voice clip in reverse.
+- `docs/sw.js` caches all five so they run with no connection.
 - `tools/extract.py` rebuilds `docs/data.js` from the slide deck's files.
 
 ## Install on iPhone
 
-For each app (`/bot/`, `/bot/table/`, `/bot/painter/`, `/bot/mdf/`):
+For each app (`/bot/`, `/bot/table/`, `/bot/painter/`, `/bot/mdf/`, `/bot/reverse/`):
 
 1. Open its GitHub Pages URL in Safari.
 2. Share → Add to Home Screen.
