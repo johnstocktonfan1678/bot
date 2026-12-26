@@ -167,7 +167,7 @@ $('min').oninput = () => { state.min = +$('min').value; $('minv').textContent = 
 $('strict').onchange = () => { state.strict = $('strict').checked; keep(); go(false); };
 
 function open(text) {
-  if (!/<osm|"elements"/.test(text.slice(0, 2000))) throw new Error('not a street file');
+  if (!/<osm|"elements"|"bikemap"/.test(text.slice(0, 2000))) throw new Error('not a street file');
   if (/<remark>|"remark"/.test(text) || (!/^\s*\{/.test(text) && !/<\/osm>\s*$/.test(text.slice(-200)))) throw new Error('cut short');
   const d = Engine.parse(text);
   if (!d.roads.length) throw new Error('no streets');
@@ -175,7 +175,18 @@ function open(text) {
   data = d; net = Engine.graph(d.roads); picked = null; shapes();
   $('setup').hidden = true; $('app').hidden = false; size(); hint(); go(true);
 }
-/* Fetch the streets from OpenStreetMap's free servers, trying each a few times because they get busy.
+/* Our own copy, refreshed monthly by a GitHub job. */
+async function ours() {
+  const r = await fetch('streets.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('status ' + r.status);
+  const text = await r.text(); if (!text.startsWith('{"bikemap"')) throw new Error('not streets'); // offline fallback can be a page
+  return text;
+}
+const save = async text => { await store('readwrite', s => s.put(text, 'osm')); try { localStorage.setItem('bikemap-got', Date.now()); } catch {} };
+/* Once a week, quietly pick up newer streets for the next time the app opens. */
+async function freshen() {
+  try { if (Date.now() - (localStorage.getItem('bikemap-got') || 0) > 7 * 864e5) await save(await ours()); } catch (e) { console.warn(e); }
+}
+/* Backup: fetch the streets from OpenStreetMap's free servers, trying each a few times because they get busy.
    POST, so the shared offline cache in sw.js leaves it alone; the copy we keep is the one in store(). */
 let loading = false;
 async function grab(url) {
@@ -196,16 +207,17 @@ async function load() {
   if (loading) return; loading = true;
   $('app').hidden = true; $('setup').hidden = false; $('retry').hidden = true; $('bar').hidden = false; $('back').hidden = !data;
   $('msg').textContent = "Getting Chicago's streets…";
-  for (let i = 0; i < SERVERS.length * 2; i++) {
+  for (let i = -1; i < SERVERS.length * 2; i++) {
     try {
-      const text = await grab(SERVERS[i % SERVERS.length]);
+      const text = i < 0 ? await ours() : await grab(SERVERS[i % SERVERS.length]);
       $('msg').textContent = 'Scoring every road…'; await new Promise(r => setTimeout(r, 50));
       open(text); loading = false;
-      try { await store('readwrite', s => s.put(text, 'osm')); } catch (e) { console.warn(e); }
+      try { await save(text); } catch (e) { console.warn(e); }
       return;
     } catch (e) {
-      console.warn(SERVERS[i % SERVERS.length], e);
+      console.warn(i, e);
       if (navigator.onLine === false) break;
+      if (i < 0) continue;
       $('msg').textContent = 'That map server is busy. Trying another…'; await new Promise(r => setTimeout(r, 2500));
     }
   }
@@ -235,7 +247,7 @@ theme();
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', theme);
 const themer = new MutationObserver(theme); themer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 document.fonts?.ready.then(draw);
-(async () => { try { const t = await store('readonly', s => s.get('osm')); if (t) return open(t); } catch (e) { console.warn(e); } load(); })();
+(async () => { try { const t = await store('readonly', s => s.get('osm')); if (t) { open(t); freshen(); return; } } catch (e) { console.warn(e); } load(); })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
 }

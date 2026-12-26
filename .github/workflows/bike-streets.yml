@@ -1,0 +1,33 @@
+# Once a month, refresh the Chicago streets that docs/bike/ (Bike Map) uses.
+name: Bike Map streets
+on:
+  schedule:
+    - cron: "23 10 3 * *"
+  workflow_dispatch:
+  push:
+    paths: [tools/bike_streets.py, .github/workflows/bike-streets.yml]
+permissions:
+  contents: write
+  pages: write
+concurrency: bike-streets
+jobs:
+  update:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/bike_streets.py
+      - name: Save if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add docs/bike/streets.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Bike Map: update Chicago streets"
+          git pull --rebase
+          git push
+          # Pages doesn't rebuild by itself after a push made by a workflow.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Pages will pick this up on the next push."

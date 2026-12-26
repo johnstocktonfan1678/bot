@@ -1,5 +1,5 @@
 // Caches all six apps (drills, table, painter, TrainMDF, Say It Backwards, Bike Map) so it runs with no connection after the first visit.
-const CACHE = "nl25-preflop-v7";
+const CACHE = "nl25-preflop-v8";
 const APPS = ["", "table/", "painter/", "mdf/", "reverse/", "bike/"];
 const FILES = ["data.js"].concat(...APPS.map(a => [a || "./", a + "index.html", a + "manifest.webmanifest", a + "icon-180.png", a + "icon-512.png"]))
   .concat(["mdf/engine.js", "mdf/preflop.js", "mdf/ranges.js", "mdf/icon-192.png", "reverse/icon-192.png", "bike/icon-192.png", "bike/engine.js", "bike/app.js"]);

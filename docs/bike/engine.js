@@ -89,7 +89,12 @@ const Engine = (() => {
   function parse(text) {
     const at = new Map(), ways = [];
     if (/^\s*\{/.test(text)) {
-      for (const e of JSON.parse(text).elements || []) {
+      const j = JSON.parse(text);
+      if (j.bikemap) { // streets.json, made by tools/bike_streets.py
+        for (let i = 0; i < j.points.length; i += 2) at.set(i / 2, [j.points[i] / 1e6, j.points[i + 1] / 1e6]);
+        ways.push(...j.ways);
+      }
+      for (const e of j.elements || []) {
         if (e.type === 'node') at.set(e.id, [e.lat, e.lon]);
         else if (e.type === 'way') ways.push([e.id, e.nodes, e.tags || {}]);
       }

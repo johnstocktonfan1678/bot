@@ -8,6 +8,7 @@ hands you miss come back more often.
 Six apps share one offline cache:
 
 - `docs/` is the drills app, `docs/table/` plays hands against bots, `docs/painter/` paints charts from memory, `docs/mdf/` (TrainMDF) quizzes river MDF on your calling range, `docs/reverse/` (Say It Backwards) deals a random category and hidden word and plays a voice clip in reverse, `docs/bike/` (Bike Map) scores Chicago streets for biking and finds routes above a minimum score.
+- `tools/bike_streets.py` refreshes the Bike Map's streets. A GitHub job (`.github/workflows/bike-streets.yml`) runs it monthly.
 - `docs/sw.js` caches all six so they run with no connection.
 - `tools/extract.py` rebuilds `docs/data.js` from the slide deck's files.
 
