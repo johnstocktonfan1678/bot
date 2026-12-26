@@ -31,8 +31,8 @@ let W = 0, H = 0;
 
 function trace(path, c) { c.forEach((p, i) => i ? path.lineTo(X(p), Y(p)) : path.moveTo(X(p), Y(p))); return path; }
 function shapes() {
-  paths = { s: Array.from({ length: 11 }, () => new Path2D()), park: new Path2D(), water: new Path2D() };
-  for (const r of data.roads) trace(paths.s[r.s], r.c);
+  paths = { s: Array.from({ length: 11 }, () => new Path2D()), m: Array.from({ length: 11 }, () => new Path2D()), park: new Path2D(), water: new Path2D() };
+  for (const r of data.roads) trace(paths[r.minor ? 'm' : 's'][r.s], r.c);
   for (const c of data.parks) trace(paths.park, c);
   for (const c of data.water) trace(paths.water, c);
   labels = data.roads.filter(r => r.n).map(r => {
@@ -52,6 +52,7 @@ function paint() {
   g.fillStyle = INK.park; g.fill(paths.park);
   line(paths.water, INK.water, Math.max(3, 60 * k));
   const base = Math.max(1, Math.min(5, k * 14));
+  if (k > .22) for (let s = 1; s <= 10; s++) line(paths.m[s], color(s), base * .4, s < state.min ? .3 : .6); // alleys and footpaths, close up only
   for (let s = 1; s <= 10; s++) s < state.min ? line(paths.s[s], color(s), base * .5, trip ? .25 : .4) : line(paths.s[s], color(s), base, trip ? .5 : .95);
   if (picked) line(trace(new Path2D(), picked.r.c), INK.ink, base + 6, .9), line(trace(new Path2D(), picked.r.c), color(picked.r.s), base + 2);
   if (trip) { for (const p of trip.parts) line(trace(new Path2D(), p.c), INK.ink, 10); for (const p of trip.parts) line(trace(new Path2D(), p.c), color(p.s), 6); }
@@ -118,6 +119,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY 
 function tap(px, py) {
   const x = view.x + (px - W / 2) / view.k, y = view.y + (py - H / 2) / view.k, reach = 20 / view.k, hits = [];
   for (const r of data.roads) {
+    if (r.minor && view.k <= .22) continue;
     let d = Infinity, spot, turn;
     for (let i = 1; i < r.c.length; i++) {
       const ax = X(r.c[i - 1]), ay = Y(r.c[i - 1]), dx = X(r.c[i]) - ax, dy = Y(r.c[i]) - ay;
@@ -126,8 +128,8 @@ function tap(px, py) {
     }
     if (d < reach) hits.push({ r, d, at: [O[0] - spot[1] / Engine.KY, O[1] + spot[0] / Engine.KX], turn });
   }
-  hits.sort((a, b) => a.d - b.d);
-  const seen = new Set(), close = hits.filter(h => h.d - hits[0].d < 12 && !seen.has(h.r.n + h.r.l) && seen.add(h.r.n + h.r.l)).slice(0, 3);
+  const far0 = h => h.d + (h.r.minor ? 12 : 0); hits.sort((a, b) => far0(a) - far0(b)); // streets win over crosswalks and alleys
+  const seen = new Set(), close = hits.filter(h => Math.abs(h.d - hits[0].d) < 12 && !seen.has(h.r.n + h.r.l) && seen.add(h.r.n + h.r.l)).slice(0, 3);
   show(close, 0, [O[0] - y / Engine.KY, O[1] + x / Engine.KX]);
 }
 function show(hits, n, point) {
@@ -156,6 +158,7 @@ function go(move) {
     for (const p of r.parts) { const n = p.n || p.w, l = steps.at(-1); if (l && l.n === n) { l.m += p.m; l.s = Math.min(l.s, p.s); } else steps.push({ n, m: p.m, s: p.s }); }
     box.replaceChildren(el('h2', { textContent: `${far(r.metres)}, about ${Math.max(1, Math.round(r.seconds / 60))} min` }),
       el('p', { className: 'mute', textContent: r.worst >= state.min ? `The whole route is ${state.min} or better.` : `${Math.min(99, Math.floor(r.good * 100))}% is ${state.min} or better. The worst part is a ${r.worst}, for ${far(r.worstMetres)}.` }),
+      r.gap > 60 ? el('p', { className: 'mute', textContent: `The nearest road that good is ${far(r.gap)} from your start or end, so walk or ride that bit with care.` }) : '',
       el('details', { open: !!open }, el('summary', { textContent: 'Street by street' }), el('ul', { id: 'steps' }, ...steps.map(s => { const b = el('b', { textContent: s.s }); b.style.background = color(s.s); return el('li', {}, b, el('span', { className: 'grow', textContent: s.n }), el('span', { className: 'mute', textContent: far(s.m) })); }))));
     if (move) requestAnimationFrame(() => fit(r.parts.flatMap(p => p.c)));
   }

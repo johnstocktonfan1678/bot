@@ -37,8 +37,8 @@ const Engine = (() => {
     if (t.footway === 'sidewalk' && !YES.has(bike)) return null;
     const why = [], off = OFF.has(hw); let s;
     if (hw === 'cycleway') {
-      if (t.is_sidepath === 'yes' || t.cycleway === 'track') { s = 8; why.push('Protected bike lane beside a street'); }
-      else if (t.footway === 'crossing' || t.cycleway === 'crossing') { s = 7; why.push('Bike crossing'); }
+      if (t.is_sidepath === 'yes' || t.cycleway === 'track' || (/Bikeway|Street|Avenue|Road|Boulevard|Parkway/.test(name) && !/Trail|Path|Greenway/.test(name))) { s = 8; why.push('Protected bike lane beside a street'); }
+      else if (t.footway === 'crossing' || t.cycleway === 'crossing') { s = 8; why.push('Bike crossing'); }
       else { s = 10; why.push('Dedicated bike trail'); }
     } else if (off && bike === 'designated') { s = 10; why.push('Trail meant for bikes'); }
     else if (off && YES.has(bike)) { s = 9; why.push('Path that allows bikes'); }
@@ -47,7 +47,7 @@ const Engine = (() => {
     else {
       if (!(hw in BASE)) return null;
       s = BASE[hw]; why.push(LABEL[hw] || 'Road');
-      if (['alley', 'parking_aisle', 'driveway'].includes(t.service)) s--;
+      if (['alley', 'parking_aisle', 'driveway'].includes(t.service)) s -= 2;
       const [k, one] = lane(t);
       if (k === 'track') { s = s >= 7 ? 9 : 8; why.push('Protected bike lane'); }
       else if (k === 'buffered') { s = Math.max(Math.min(s + 2, 8), 6); why.push('Buffered bike lane'); }
@@ -114,7 +114,7 @@ const Engine = (() => {
       if (t.leisure === 'park') parks.push(c);
       else if (t.waterway) water.push(c);
       const r = score(t);
-      if (r) roads.push({ id, n: t.name || '', s: r[0], w: r[1], l: t.layer || '0', d: direction(t), foot: r[1][0].startsWith('Footpath') ? 1 : 0, r: ok, c });
+      if (r) roads.push({ id, n: t.name || '', s: r[0], w: r[1], l: t.layer || '0', d: direction(t), foot: r[1][0].startsWith('Footpath') ? 1 : 0, minor: t.highway === 'service' || r[1][0].startsWith('Footpath'), r: ok, c });
     }
     return { roads, parks, water };
   }
@@ -153,6 +153,23 @@ const Engine = (() => {
     return { roads, pts, A, B, W, L, head, next, group, main };
   }
 
+  /* Strict mode: find the connected set of good-enough roads that comes closest to both ends. */
+  function strictEnds(g, from, to, min) {
+    const N = g.pts.length, seen = new Uint8Array(N); let best = null;
+    for (let s = 0; s < N; s++) {
+      if (seen[s]) continue;
+      const stack = [s]; let a = -1, b = -1, da = 400, db = 400, size = 0; seen[s] = 1;
+      while (stack.length) {
+        const u = stack.pop(); size++;
+        const x = dist(g.pts[u], from), y = dist(g.pts[u], to);
+        if (x < da) { da = x; a = u; } if (y < db) { db = y; b = u; }
+        for (let h = g.head[u]; h >= 0; h = g.next[h]) { const e = h >> 1; if (g.roads[g.W[e]].s < min) continue; const v = h & 1 ? g.A[e] : g.B[e]; if (!seen[v]) { seen[v] = 1; stack.push(v); } }
+      }
+      if (size > 1 && a >= 0 && b >= 0 && (!best || da + db < best[2])) best = [a, b, da + db, da, db];
+    }
+    return best;
+  }
+
   function snap(g, p, min, strict) {
     let best = -1, d = 400;
     for (let i = 0; i < g.pts.length; i++) {
@@ -167,7 +184,8 @@ const Engine = (() => {
 
   /* A* search. Cost is travel time divided by how much we like the road. */
   function route(g, from, to, min, strict) {
-    const s = snap(g, from, min, strict), t = snap(g, to, min, strict);
+    let s = snap(g, from, min, strict), t = snap(g, to, min, strict), gap = 0;
+    if (strict && s >= 0 && t >= 0) { const b = strictEnds(g, from, to, min); if (b) { [s, t] = b; gap = Math.max(b[3], b[4]); } }
     if (s < 0 || t < 0) return { error: strict ? "There's no road that good near your start or end. Turn off strict mode or lower the minimum." : 'Your start or end is too far from a road on this map.' };
     if (s === t) return { error: 'Your start and end are the same spot. Pick another one.' };
     const FAST = 5, WALK = 1.4, cost = new Float64Array(g.pts.length).fill(Infinity), via = new Int32Array(g.pts.length).fill(-1), done = new Uint8Array(g.pts.length);
@@ -195,7 +213,7 @@ const Engine = (() => {
       p.c.push(b); p.m += g.L[e]; metres += g.L[e]; seconds += g.L[e] / (r.foot ? WALK : FAST); if (r.s >= min) good += g.L[e];
     }
     const worst = Math.min(...parts.map(p => p.s));
-    return { parts, metres, seconds, cost: cost[t], good: good / metres, worst, worstMetres: parts.filter(p => p.s === worst).reduce((x, p) => x + p.m, 0) };
+    return { parts, gap, metres, seconds, cost: cost[t], good: good / metres, worst, worstMetres: parts.filter(p => p.s === worst).reduce((x, p) => x + p.m, 0) };
   }
   return { score, direction, parse, graph, route, dist, KX, KY };
 })();
