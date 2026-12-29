@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Note Sprint</title>
+<meta name="claude:search" content="Note Sprint is a piano sight-reading trainer. Notes appear on a treble, bass or grand staff and the player taps the matching piano key, in untimed practice or a one-minute test. Missed and slow notes come back more often. White staff sheet on deep wine red above a piano keyboard. Also: music note flash cards, note reading game.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Note Sprint">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#6d1230">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap">
+<style>
+/* One phone screen: title, mode switch, the staff on a white sheet, a feedback line, and a piano octave in thumb reach. Settings and progress open in a panel. */
+:root{color-scheme:light;--bg:#6d1230;--deep:#520b22;--on:#fff;--soft:#f0cdd6;--sheet:#fff;--ink:#1d1418;--mute:#6f5f65;--now:#c4123f;--band:#fbe3e9;--done:#b9adb1;--ok:#18794e;--ivory:#fff;--ebony:#1b1517}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#35091a;--deep:#220510;--sheet:#f3eeef;--ivory:#efe9ea;--band:#f3d3db}}
+:root[data-theme=dark]{--bg:#35091a;--deep:#220510;--sheet:#f3eeef;--ivory:#efe9ea;--band:#f3d3db}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:3px solid #ffd9e2;outline-offset:2px}
+h1,h2,.big{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{height:100vh;height:100dvh;min-height:520px;max-width:620px;margin:auto;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(12px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:32px}
+.pill{min-height:44px;padding:0 16px;border-radius:22px;background:var(--deep);font-weight:600;font-size:15px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--deep);border-radius:14px;padding:3px}
+.seg button{min-height:44px;border-radius:11px;font-weight:600;font-size:15px;color:var(--soft);padding:4px}
+.seg button[aria-pressed=true]{background:#fff;color:#6d1230}
+.sheet{flex:1;min-height:170px;background:var(--sheet);color:var(--ink);border-radius:16px;display:flex;flex-direction:column;padding:10px 8px;position:relative;overflow:hidden}
+.stat{display:flex;justify-content:space-between;padding:0 8px;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.stat b{color:var(--ink)}
+#staff{flex:1;min-height:0;width:100%;display:block}
+#msg{margin:0;min-height:44px;display:grid;place-items:center;text-align:center;font-size:15px;text-wrap:balance}
+.done{position:absolute;inset:0;background:var(--sheet);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px}
+.done p{margin:0;color:var(--mute);max-width:34ch}.big{font-size:72px;color:var(--now)}
+.go{min-height:48px;padding:0 26px;border-radius:24px;background:#c4123f;color:#fff;font-weight:700;margin-top:6px}
+.piano{height:clamp(150px,27vh,230px);flex:none;position:relative;background:var(--ebony);border-radius:12px;padding:14px 6px 6px;border-top:6px solid #c4123f}
+.keys{position:relative;height:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.k{touch-action:none}
+.w{background:var(--ivory);color:#6f5f65;border-radius:3px 3px 9px 9px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 10px;font-weight:700;font-size:18px}
+.b{position:absolute;top:0;height:58%;width:9.6%;transform:translateX(-50%);background:var(--ebony);border:2px solid #000;border-top:0;border-radius:0 0 7px 7px;box-shadow:inset 0 -7px 0 #3b3135}
+.k.hit{background:#8fd9b4}.k.miss{background:#f08ba3}.k.show{background:#ffd34d;color:#1d1418}
+.nolet .w span{visibility:hidden}.nolet .w.show span{visibility:visible}
+dialog{border:0;padding:0;width:min(100%,620px);max-width:none;max-height:92dvh;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:rgba(20,2,8,.6)}
+.in{padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 18px);display:grid;gap:18px}
+.in h2{font-size:26px}.in h3{margin:0 0 7px;font-size:16px}
+.in .seg{background:#eadfe2}.in .seg button{color:#5b444c}.in .seg button[aria-pressed=true]{background:#6d1230;color:#fff}
+.in p{margin:7px 0 0;color:var(--mute);font-size:15px}
+.in button:focus-visible{outline-color:#c4123f}
+.row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;text-align:left;padding:0;font-weight:600}
+.row i{width:52px;height:32px;border-radius:16px;background:#cbbdc2;position:relative;flex:none}
+.row i::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
+.row[aria-checked=true] i{background:#c4123f}.row[aria-checked=true] i::after{left:23px}
+.hist{display:flex;align-items:flex-end;gap:4px;height:100px}
+.hist div{flex:1;max-width:44px;background:#6d1230;border-radius:4px 4px 0 0;display:flex;justify-content:center;color:#fff;font-size:13px;font-weight:700;padding-top:3px;min-height:22px}
+.hist div.top{background:#c4123f}
+@media(max-height:640px){h1{font-size:26px}.wrap{gap:7px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Note Sprint</h1><button class="pill" id="open">Settings</button></header>
+  <div class="seg" id="mode"><button data-v="practice">Practice</button><button data-v="test">1-minute test</button></div>
+  <main class="sheet">
+    <div class="stat"><span id="s1"></span><span id="s2"></span></div>
+    <svg id="staff" role="img" aria-label="Music staff"></svg>
+    <div class="done" id="done" hidden><div class="big" id="score"></div><p id="d1"></p><p id="d2"></p><button class="go" id="again">Go again</button></div>
+  </main>
+  <p id="msg" aria-live="polite"></p>
+  <div class="piano"><div class="keys" id="keys"></div></div>
+</div>
+<dialog id="dlg" aria-labelledby="dt"><div class="in">
+  <header><h2 id="dt">Settings</h2><button class="go" id="close" style="margin:0">Done</button></header>
+  <section><h3>Clef</h3><div class="seg" data-set="clef"><button data-v="both">Both</button><button data-v="treble">Treble</button><button data-v="bass">Bass</button></div></section>
+  <section><h3>Notes</h3><div class="seg" data-set="level"><button data-v="1">Near middle C</button><button data-v="2">Full staff</button><button data-v="3">Ledger lines</button></div></section>
+  <section><h3>Show</h3><div class="seg" data-set="view"><button data-v="line">A line of notes</button><button data-v="one">One at a time</button></div><p>A line trains your eyes to read ahead of your hands.</p></section>
+  <section>
+    <button class="row" role="switch" data-flag="acc">Sharps and flats<i></i></button>
+    <button class="row" role="switch" data-flag="letters">Letters on the keys<i></i></button>
+    <button class="row" role="switch" data-flag="sound">Sound<i></i></button>
+  </section>
+  <section id="prog"><h3>Test scores with these settings</h3><div class="hist" id="hist"></div><p id="weak"></p></section>
+</div></dialog>
+<script>
+{
+const G={"g": "M15.04 -16.6Q15 -16.96 15.04 -17.08Q15.12 -17.2 15.28 -17.36Q18.6 -20.4 20.72 -24.2Q22.8 -28 22.88 -32.6Q22.88 -35.24 22.2 -37.68Q21.52 -40.08 20.28 -41.92Q19.8 -42.64 19.2 -43.24Q18.56 -43.88 18.2 -43.92Q17.76 -43.88 17 -43.28Q16.24 -42.68 15.6 -42Q13.4 -39.48 12.52 -36.12Q11.64 -32.76 11.68 -29.56Q11.68 -27.8 11.84 -26.04Q12.04 -24.28 12.24 -23Q12.32 -22.68 12.28 -22.48Q12.24 -22.32 11.88 -22.04Q7.36 -18.52 3.8 -14Q0.2 -9.48 0 -3.48Q0 1.92 3.6 5.92Q7.2 9.88 14.56 10.08Q15.28 10.08 16 10Q16.72 9.96 17.32 9.84Q17.64 9.76 17.76 9.8Q17.88 9.84 17.92 10.2Q18.32 12.28 18.64 14.52Q18.96 16.76 19 18.24Q18.84 22.52 16.72 23.76Q14.6 25 12.64 24.88Q11.04 24.84 10.24 24.48Q9.44 24.12 9.44 23.72Q9.44 23.52 9.72 23.36Q10.04 23.24 10.72 23.04Q11.72 22.8 12.52 21.88Q13.36 21 13.4 19.28Q13.4 17.6 12.4 16.4Q11.4 15.24 9.56 15.2Q7.52 15.24 6.4 16.56Q5.28 17.88 5.28 19.8Q5.2 21.92 6.8 24.04Q8.44 26.16 12.88 26.32Q15.12 26.44 17.84 24.88Q20.52 23.28 20.76 18.32Q20.72 16.52 20.36 14.12Q19.96 11.72 19.6 9.76Q19.52 9.44 19.64 9.32Q19.72 9.24 20.12 9.08Q23.2 7.84 25 5.4Q26.8 2.96 26.84 -0.44Q26.8 -4.4 24.24 -7.2Q21.68 -9.96 17.2 -10.08Q16.44 -10.04 16.28 -10.16Q16.08 -10.28 16.04 -10.8ZM18.8 -37.72Q19.8 -37.72 20.48 -36.92Q21.16 -36.08 21.2 -34.44Q21.08 -31.12 18.92 -28.4Q16.76 -25.72 14.24 -23.64Q14.04 -23.44 13.92 -23.52Q13.76 -23.56 13.72 -23.96Q13.6 -24.76 13.56 -25.72Q13.48 -26.68 13.48 -27.64Q13.6 -32.36 15.24 -35.04Q16.88 -37.68 18.8 -37.72ZM14.44 -10.48Q14.56 -9.96 14.44 -9.8Q14.36 -9.68 13.84 -9.52Q11.16 -8.56 9.64 -6.48Q8.08 -4.36 8.04 -1.76Q8.08 0.96 9.32 2.8Q10.56 4.6 12.64 5.32Q12.88 5.4 13.2 5.48Q13.48 5.56 13.72 5.56Q13.96 5.56 14.08 5.44Q14.2 5.32 14.2 5.12Q14.2 4.92 14 4.8Q13.84 4.68 13.6 4.6Q12.32 4.04 11.52 2.88Q10.76 1.72 10.72 0.32Q10.76 -1.4 11.8 -2.64Q12.88 -3.84 14.72 -4.36Q15.2 -4.48 15.32 -4.44Q15.48 -4.36 15.52 -4.04L17.52 7.88Q17.6 8.2 17.48 8.28Q17.4 8.36 16.96 8.44Q16.48 8.52 15.92 8.6Q15.32 8.64 14.72 8.64Q9.4 8.56 6.32 6Q3.28 3.44 3.2 -0.8Q3.12 -2.56 3.8 -4.92Q4.52 -7.24 6.92 -10.08Q8.72 -12.04 10.16 -13.36Q11.64 -14.64 13.04 -15.76Q13.32 -16 13.44 -15.96Q13.56 -15.92 13.6 -15.6ZM17.2 -4.12Q17.12 -4.48 17.2 -4.6Q17.28 -4.72 17.64 -4.68Q20.12 -4.4 21.8 -2.64Q23.48 -0.84 23.56 1.84Q23.52 3.76 22.52 5.2Q21.52 6.68 19.8 7.52Q19.44 7.72 19.32 7.68Q19.2 7.64 19.16 7.28Z", "f": "M10.08 -10.48Q4.88 -10.28 2.44 -7.48Q-0.04 -4.64 0 -1.56Q0 0.92 1.24 2.6Q2.48 4.32 4.92 4.4Q6.84 4.36 8 3.2Q9.12 2.04 9.16 0.16Q9.12 -1.8 7.96 -2.88Q6.84 -4 5.32 -4Q4.52 -4 4.12 -3.88Q3.68 -3.72 3.32 -3.72Q2.92 -3.72 2.8 -3.92Q2.68 -4.12 2.68 -4.44Q2.72 -5.76 4.4 -7.32Q6.08 -8.84 9.16 -8.96Q12.32 -8.88 13.8 -6.08Q15.24 -3.28 15.24 1.48Q15.2 9.72 11.32 15.04Q7.44 20.32 0.4 24.2Q0.12 24.36 -0.04 24.52Q-0.2 24.68 -0.2 24.92Q-0.2 25.12 -0.08 25.24Q0.04 25.4 0.32 25.4Q0.64 25.4 1 25.2Q8.72 21.68 14.8 15.92Q20.88 10.16 21.24 1.12Q21.2 -4.16 18.24 -7.28Q15.32 -10.4 10.08 -10.48ZM25.16 -7.2Q24.2 -7.16 23.6 -6.56Q23 -5.96 22.96 -5Q23 -4.04 23.6 -3.44Q24.2 -2.84 25.16 -2.8Q26.12 -2.84 26.72 -3.44Q27.32 -4.04 27.36 -5Q27.32 -5.96 26.72 -6.56Q26.12 -7.16 25.16 -7.2ZM25.2 2.84Q24.24 2.84 23.64 3.44Q23.04 4.04 23.04 5Q23.04 5.96 23.64 6.56Q24.24 7.16 25.2 7.16Q26.16 7.16 26.76 6.56Q27.36 5.96 27.36 5Q27.36 4.04 26.76 3.44Q26.16 2.84 25.2 2.84Z", "sharp": "M9.48 -4.72Q9.68 -4.8 9.84 -5Q9.96 -5.2 9.96 -5.4V-8.24Q9.96 -8.4 9.88 -8.48Q9.8 -8.56 9.68 -8.56Q9.64 -8.56 9.6 -8.56Q9.52 -8.56 9.48 -8.52Q9.44 -8.52 9.04 -8.36Q8.68 -8.2 8.48 -8.16Q8.28 -8.16 8.08 -8.32Q7.92 -8.44 7.92 -8.68V-13.56Q7.92 -13.76 7.76 -13.88Q7.6 -14 7.36 -14Q7.04 -14 6.88 -13.88Q6.72 -13.76 6.72 -13.56V-8.36Q6.68 -8.04 6.6 -7.72Q6.48 -7.4 6.2 -7.2Q5.8 -6.96 5 -6.64Q4.24 -6.36 3.68 -6.2Q3.4 -6.24 3.32 -6.48Q3.2 -6.76 3.2 -7V-11.8Q3.2 -12 3.04 -12.12Q2.84 -12.24 2.64 -12.24Q2.32 -12.24 2.16 -12.12Q2 -12 2 -11.8V-6.4Q2 -5.96 1.84 -5.68Q1.72 -5.4 1.52 -5.32Q1.28 -5.2 0.92 -5.04Q0.52 -4.88 0.48 -4.88Q0.28 -4.8 0.12 -4.64Q0 -4.44 0 -4.24V-1.4Q0 -1.04 0.36 -1.04L0.44 -1.08Q0.48 -1.08 0.8 -1.24Q1.12 -1.36 1.4 -1.48L1.44 -1.52Q1.68 -1.52 1.84 -1.28Q2 -1.04 2 -0.8V3.16Q2 3.48 1.88 3.72Q1.76 4 1.56 4.08Q1.32 4.16 0.92 4.32Q0.52 4.48 0.48 4.52Q0.28 4.6 0.12 4.76Q0 4.96 0 5.16V8Q0 8.36 0.36 8.36L0.44 8.32Q0.48 8.32 0.8 8.2Q1.12 8.08 1.4 7.96Q1.48 7.92 1.52 7.92Q1.72 7.96 1.88 8.16Q2 8.4 2 8.56V13.48Q2 13.68 2.16 13.8Q2.32 13.92 2.52 13.92Q2.84 13.92 3 13.8Q3.2 13.68 3.2 13.48V7.92Q3.2 7.52 3.32 7.32Q3.44 7.08 3.6 7.04L6.04 6.04Q6.08 6.04 6.08 6.04L6.16 6Q6.44 6.04 6.56 6.28Q6.72 6.52 6.72 6.72V11.72Q6.72 11.92 6.88 12.04Q7.04 12.16 7.24 12.16Q7.56 12.16 7.76 12.04Q7.92 11.92 7.92 11.72V6.04Q7.92 5.8 8.04 5.52Q8.16 5.24 8.36 5.12Q8.6 5 9.04 4.84Q9.44 4.68 9.48 4.68Q9.68 4.6 9.84 4.4Q9.96 4.2 9.96 4V1.16Q9.96 1 9.88 0.92Q9.8 0.84 9.68 0.84Q9.64 0.84 9.6 0.84Q9.52 0.84 9.48 0.88L8.44 1.28Q8.24 1.28 8.08 1.08Q7.92 0.92 7.92 0.56V-3.16Q7.92 -3.4 8.08 -3.8Q8.2 -4.2 8.44 -4.32ZM6.72 1.8Q6.44 2.44 5.44 2.88Q4.44 3.36 3.68 3.4Q3.48 3.4 3.36 3.36Q3.24 3.28 3.2 3.2Q3.16 3.04 3.12 2.48Q3.08 1.92 3.08 1.2Q3.08 0.24 3.12 -0.64Q3.16 -1.48 3.2 -1.76Q3.36 -2.32 4.32 -2.76Q5.28 -3.24 6.12 -3.28Q6.32 -3.28 6.48 -3.24Q6.64 -3.16 6.72 -3.04Q6.8 -2.88 6.84 -2.24Q6.88 -1.6 6.88 -0.76Q6.88 0.08 6.84 0.8Q6.8 1.52 6.72 1.8Z", "flat": "M0.48 6.8Q0.68 7 0.84 7Q0.92 7 1 6.96Q1.08 6.92 1.08 6.92Q1.96 6.4 2.72 5.68Q3.48 5 4.24 4.48Q6.88 2.6 7.96 0.84Q9.08 -0.88 9.04 -2.28Q9 -4 7.92 -5Q6.88 -6 5.44 -6.12Q4.92 -6.12 4.28 -5.92Q3.68 -5.72 3.24 -5.44Q3.04 -5.28 2.8 -5.08Q2.52 -4.88 2.36 -4.88Q2.32 -4.88 2.28 -4.88Q2.2 -4.88 2.16 -4.92Q1.96 -5 1.84 -5.2Q1.72 -5.4 1.72 -5.6Q1.76 -6.8 1.88 -11.28Q2 -15.72 2 -16.88Q2 -17.2 1.76 -17.4Q1.56 -17.56 1.24 -17.56Q0.8 -17.56 0.44 -17.28Q0.04 -17 0 -16.44Q0 -15.04 0.12 -4.96Q0.24 5.08 0.48 6.8ZM1.88 3.24Q1.88 3.12 1.84 1.84Q1.76 0.52 1.76 -0.76Q1.76 -1.24 1.8 -1.6Q1.8 -1.92 1.84 -2.04Q2.12 -2.68 3 -3.32Q3.88 -3.96 4.64 -4Q5.52 -3.96 5.88 -3.2Q6.28 -2.48 6.28 -1.68Q6.2 -0.04 5.16 1.44Q4.08 2.88 2.72 3.72Q2.48 3.84 2.32 3.84Q2.04 3.84 1.96 3.6Q1.88 3.4 1.88 3.24Z", "head": "M3.88 5Q6.72 4.92 9.16 2.92Q11.64 0.96 11.8 -1.68Q11.76 -3.24 10.72 -4.12Q9.64 -5 7.92 -5Q4.52 -4.92 2.32 -2.96Q0.08 -1 0 1.68Q0.04 3.24 1.12 4.12Q2.24 5 3.88 5Z", "brace": "M0.8 -19.92Q1.72 -20.56 2.48 -22.28Q3.24 -24 3.28 -25.84Q3.28 -26 3.28 -26.16Q3.28 -26.32 3.24 -26.48Q2.96 -28.36 2.4 -30.72Q1.84 -33.04 1.76 -34.76Q1.8 -36.36 2.24 -37.64Q2.68 -38.88 2.88 -39.2Q2.96 -39.36 3.04 -39.44Q3.08 -39.52 3.08 -39.6Q3.08 -39.68 3 -39.8Q2.92 -39.88 2.84 -39.88Q2.8 -39.88 2.72 -39.8Q2.64 -39.76 2.52 -39.6Q1.84 -38.8 1.2 -37Q0.6 -35.2 0.56 -32.2Q0.64 -29.32 1.28 -27.64Q1.88 -25.92 1.96 -24.12Q1.96 -22.76 1.44 -21.8Q0.92 -20.84 0.08 -19.92Q0.68 -19.4 1.28 -18.56Q1.92 -17.76 1.96 -15.88Q1.88 -13.8 1.28 -11.84Q0.64 -9.84 0.56 -7.68Q0.6 -4.68 1.2 -2.88Q1.84 -1.08 2.52 -0.24Q2.64 -0.08 2.72 -0.04Q2.8 0 2.84 0Q2.92 0 3 -0.08Q3.08 -0.16 3.08 -0.24Q3.08 -0.32 3.04 -0.4Q3 -0.52 2.88 -0.68Q2.68 -0.96 2.24 -2.24Q1.8 -3.48 1.76 -5.12Q1.84 -6.8 2.4 -9.16Q2.96 -11.48 3.24 -13.36Q3.28 -13.64 3.28 -14Q3.24 -15.84 2.48 -17.56Q1.72 -19.28 0.8 -19.92Z"}; // clef, accidental and notehead outlines from the Bravura music font (SIL Open Font License)
+const $=i=>document.getElementById(i), L="CDEFGAB", PC=[0,2,4,5,7,9,11];
+// A pitch is a white-key step d = octave*7 + letter (middle C, C4, is 28) plus an accidental of -1, 0 or 1.
+const RANGE={treble:{1:[28,33],2:[28,39],3:[26,42]},bass:{1:[23,28],2:[17,28],3:[14,30]}};
+const BOTTOM={treble:30,bass:18}; // E4 and G2, the lowest line of each staff
+const mod=(a,n)=>((a%n)+n)%n;
+const midi=n=>12*(Math.floor(n.d/7)+1)+PC[mod(n.d,7)]+n.a;
+const name=n=>L[mod(n.d,7)]+(n.a>0?"♯":n.a<0?"♭":"");
+const id=n=>n.c[0]+n.d;
+
+let S={clef:"both",level:2,view:"line",acc:false,letters:true,sound:true,mode:"practice"}, stats={}, scores={};
+try{const o=JSON.parse(localStorage.getItem("noteSprint")||"{}");Object.assign(S,o.S);stats=o.stats||{};scores=o.scores||{}}catch(e){}
+const save=()=>{try{localStorage.setItem("noteSprint",JSON.stringify({S,stats,scores}))}catch(e){}};
+const key=()=>[S.clef,S.level,S.view,S.acc?"acc":"nat"].join("-");
+
+// ---- choosing notes: weak ones more often, mostly small moves inside a line, as in real music
+function pool(){const r=[];for(const c of S.clef==="both"?["treble","bass"]:[S.clef]){const[a,b]=RANGE[c][S.level];for(let d=a;d<=b;d++)r.push({c,d,a:0})}return r}
+function weight(n){const s=stats[id(n)];if(!s)return 2;return 1+5*s.m+Math.min(3,Math.max(0,s.t-1.2)*1.5)}
+function draw(prev){
+  let p=pool().filter(n=>!prev||n.d!==prev.d);
+  if(prev&&S.view==="line"&&Math.random()<.6){const q=p.filter(n=>n.c===prev.c&&Math.abs(n.d-prev.d)<=3);if(q.length)p=q}
+  let x=Math.random()*p.reduce((s,n)=>s+weight(n),0),n=p[p.length-1];
+  for(const o of p){x-=weight(o);if(x<0){n=o;break}}
+  if(S.acc&&Math.random()<.35){const l=L[mod(n.d,7)],o=[];if(!"EB".includes(l))o.push(1);if(!"FC".includes(l))o.push(-1);n.a=o[Math.floor(Math.random()*o.length)]}
+  return n}
+
+// ---- state
+let line=[],pos=0,t0=0,clean=true,run=null,streak=0,recent=[],tick=0;
+function fill(){const n=S.view==="line"?6:1;let prev=line[line.length-1];line=[];for(let i=0;i<n;i++)line.push(prev=draw(prev));pos=0}
+function reset(){clearInterval(tick);run=null;streak=0;recent=[];clean=true;line=[];t0=0;fill();$("done").hidden=true;clearKeys();
+  say(S.mode==="test"?"The clock starts when you play the first note.":"Tap the piano key for the red note.");paint()}
+const say=t=>$("msg").textContent=t;
+
+// ---- staff drawing: 10 units between lines
+function paint(){
+  const both=S.clef==="both",one=S.view==="one",W=one?190:326,ex=S.level===3?25:14;
+  const tops=both?{treble:22+ex,bass:22+ex+40+(S.level===3?66:52)}:{[S.clef]:26+ex};
+  const last=both?tops.bass:tops[S.clef],H=last+40+ex+34;
+  const Y=n=>tops[n.c]+40-(n.d-BOTTOM[n.c])*5;
+  const x0=both?14:6,X=i=>one?120:80+i*43;
+  let h="";
+  h+=`<rect x="${X(pos)-19}" y="4" width="37" height="${H-8}" rx="9" fill="var(--band)"/>`;
+  for(const c in tops){const y=tops[c];
+    for(let i=0;i<5;i++)h+=`<path d="M${x0} ${y+i*10}H${W-6}" stroke="#4a3d42" stroke-width="1.1"/>`;
+    h+=`<path transform="translate(${x0+5} ${y+(c==="treble"?30:10)})" d="${c==="treble"?G.g:G.f}"/>`}
+  if(both)h+=`<path d="M${x0} ${tops.treble}V${tops.bass+40}M${W-6} ${tops.treble}V${tops.bass+40}" stroke="#1d1418" stroke-width="1.6"/><path transform="translate(1 ${tops.bass+40}) scale(3 ${(tops.bass+40-tops.treble)/40})" d="${G.brace}"/>`;
+  line.forEach((n,i)=>{const x=X(i),y=Y(n),top=tops[n.c],col=i<pos?"var(--done)":i===pos?"var(--now)":"var(--ink)";
+    let s="";
+    for(let l=top-10;l>=y;l-=10)s+=`<path d="M${x-10} ${l}h20" stroke="${col}" stroke-width="1.5"/>`;
+    for(let l=top+50;l<=y;l+=10)s+=`<path d="M${x-10} ${l}h20" stroke="${col}" stroke-width="1.5"/>`;
+    s+=`<path transform="translate(${x-5.9} ${y})" d="${G.head}" data-note="${n.c} ${n.d} ${n.a}" data-y="${y-top}"/>`;
+    s+=y>top+20?`<path d="M${x+5.3} ${y-1.5}v-31" stroke="${col}" stroke-width="1.4"/>`:`<path d="M${x-5.3} ${y+1.5}v31" stroke="${col}" stroke-width="1.4"/>`;
+    if(n.a)s+=`<path transform="translate(${x-18} ${y})" d="${n.a>0?G.sharp:G.flat}"/>`;
+    if(i<pos)s+=`<text x="${x}" y="${H-10}" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--mute)">${name(n)}</text>`;
+    h+=`<g fill="${col}">${s}</g>`});
+  const v=$("staff");v.setAttribute("viewBox",`0 0 ${W} ${H}`);v.innerHTML=h;info()}
+function info(){
+  const b=(scores[key()]||[]).map(s=>s.n),best=b.length?Math.max(...b):0;
+  if(S.mode==="test"){const left=run?Math.max(0,Math.ceil((run.end-performance.now())/1000)):60;
+    $("s1").innerHTML=`<b>${left}</b> seconds left`;$("s2").innerHTML=run?`<b>${run.n}</b> right`:best?`Best <b>${best}</b>`:"No score yet"}
+  else{const a=recent.length>4?Math.round(60/(recent.reduce((x,y)=>x+y,0)/recent.length)):0;
+    $("s1").innerHTML=`<b>${streak}</b> in a row`;$("s2").innerHTML=a?`<b>${a}</b> notes a minute`:""}}
+
+// ---- where a note sits, in words
+function where(n){const s=n.d-BOTTOM[n.c],st=n.c+" staff",m=["bottom","second","middle","fourth","top"];
+  if(n.d===28)return "middle C, on its own short line "+(n.c==="treble"?"below the treble":"above the bass")+" staff";
+  if(s>=0&&s<=8)return s%2?`the ${["bottom","second","third","top"][(s-1)/2]} space of the ${st}`:`the ${m[s/2]} line of the ${st}`;
+  const o=s<0?-s:s-8,side=s<0?"below":"above";
+  if(o===1)return `just ${side} the ${st}`;
+  const k=Math.floor(o/2),w=["","first","second","third"][k]+" ledger line";
+  return o%2?`just ${side} the ${w} ${side} the ${st}`:`the ${w} ${side} the ${st}`}
+
+// ---- answering
+const clearKeys=()=>document.querySelectorAll(".k").forEach(k=>k.classList.remove("hit","miss","show"));
+function flash(k,c){k.classList.remove(c);void k.offsetWidth;k.classList.add(c);setTimeout(()=>k.classList.remove(c),180)}
+function press(pc){
+  if(!$("done").hidden||$("dlg").open)return;
+  const now=performance.now(),n=line[pos],k=document.querySelector(`.k[data-pc="${pc}"]`),right=mod(midi(n),12)===pc;
+  if(S.mode==="test"){if(!run){run={end:now+6e4,n:0,miss:0,bad:{}};tick=setInterval(()=>{if(performance.now()>=run.end)finish();else info()},200);say("Go!")}
+    else if(now>=run.end)return finish()}
+  if(!right){tone(60+pc);flash(k,"miss");
+    if(clean){clean=false;streak=0;learn(n,true);if(run){run.miss++;run.bad[id(n)]=n}}
+    if(S.mode==="practice"){document.querySelector(`.k[data-pc="${mod(midi(n),12)}"]`).classList.add("show");say(`This is ${name(n)}: ${where(n)}. Play it to go on.`)}
+    info();return}
+  tone(midi(n));clearKeys();flash(k,"hit");
+  const sec=t0?Math.min(8,(now-t0)/1000):0;
+  if(clean){learn(n,false,sec);streak++;if(run)run.n++;if(sec){recent.push(sec);if(recent.length>20)recent.shift()}
+    if(S.mode==="practice")say(streak&&streak%10===0?`${streak} in a row!`:name(n))}
+  else if(S.mode==="practice")say(name(n));
+  t0=now;clean=true;pos++;if(pos>=line.length)fill();save();paint()}
+function learn(n,miss,sec){const s=stats[id(n)]||(stats[id(n)]={m:0,t:2,k:0});s.k++;s.m+=((miss?1:0)-s.m)*.3;if(sec)s.t+=(sec-s.t)*.3}
+function finish(){clearInterval(tick);const r=run;run=null;const a=scores[key()]||(scores[key()]=[]),old=a.length?Math.max(...a.map(s=>s.n)):0;
+  a.push({n:r.n,miss:r.miss,at:Date.now()});if(a.length>60)a.shift();save();
+  $("score").textContent=r.n;
+  $("d1").textContent=`notes right first time, ${r.miss} missed. `+(!old?"That's the score to beat.":r.n>old?`New best, up from ${old}!`:r.n===old?"That ties your best.":`Your best is ${old}.`);
+  const b=Object.values(r.bad).slice(0,3).map(n=>`${name({...n,a:0})}, ${where(n)}`);
+  $("d2").textContent=b.length?"Look again at: "+b.join("; ")+".":r.n>=50&&S.level<3?"No misses. Try the next set of notes in Settings.":"No misses.";
+  $("done").hidden=false;say("");info();$("s1").textContent="Time's up"}
+
+// ---- sound
+let ac;
+function tone(m){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume();
+  const t=ac.currentTime,f=440*2**((m-69)/12),g=ac.createGain();g.connect(ac.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+1.1);
+  [[1,.6],[2,.28],[3,.12],[4,.06]].forEach(([h,v])=>{const o=ac.createOscillator(),q=ac.createGain();o.frequency.value=f*h;q.gain.setValueAtTime(v,t);q.gain.exponentialRampToValueAtTime(v*.02,t+1.1/h);o.connect(q).connect(g);o.start(t);o.stop(t+1.15)})}catch(e){}}
+
+// ---- piano
+$("keys").innerHTML=PC.map((p,i)=>`<button class="k w" data-pc="${p}" aria-label="${L[i]}"><span>${L[i]}</span></button>`).join("")
+ +[[1,1,"C sharp or D flat"],[3,2,"D sharp or E flat"],[6,4,"F sharp or G flat"],[8,5,"G sharp or A flat"],[10,6,"A sharp or B flat"]].map(([p,i,l])=>`<button class="k b" data-pc="${p}" style="left:${i/7*100}%" aria-label="${l}"></button>`).join("");
+$("keys").addEventListener("pointerdown",e=>{const k=e.target.closest(".k");if(k){e.preventDefault();press(+k.dataset.pc)}});
+$("keys").addEventListener("click",e=>{const k=e.target.closest(".k");if(k&&e.detail===0)press(+k.dataset.pc)});
+addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const i=L.indexOf(e.key.toUpperCase());if(i>=0&&e.key.length===1)press(mod(PC[i]+(e.shiftKey?1:0),12))});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&run){reset();say("Test stopped because you left. Play a note to start again.")}else if(document.hidden)t0=0});
+
+// ---- settings
+function sync(){
+  document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.mode));
+  document.querySelectorAll("[data-set] button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===String(S[b.parentNode.dataset.set])));
+  document.querySelectorAll("[data-flag]").forEach(b=>b.setAttribute("aria-checked",!!S[b.dataset.flag]));
+  $("keys").classList.toggle("nolet",!S.letters);
+  const a=(scores[key()]||[]).slice(-10),m=Math.max(1,...a.map(s=>s.n));
+  $("hist").hidden=!a.length;$("hist").innerHTML=a.map(s=>`<div class="${s.n===m?"top":""}" style="height:${s.n/m*100}%">${s.n}</div>`).join("");
+  const w=pool().filter(n=>stats[id(n)]&&stats[id(n)].m>.15).sort((x,y)=>stats[id(y)].m-stats[id(x)].m).slice(0,3);
+  $("weak").textContent=(a.length?"":"Take a 1-minute test to start a score history. ")+(w.length?"Coming up more often: "+w.map(n=>`${name(n)}, ${where(n)}`).join("; ")+".":"")}
+$("mode").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.mode=b.dataset.v;save();sync();reset()}});
+$("dlg").addEventListener("click",e=>{if(e.target===$("dlg"))return $("dlg").close();
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.flag)S[b.dataset.flag]=!S[b.dataset.flag];
+  else if(b.parentNode.dataset.set){const k=b.parentNode.dataset.set;S[k]=k==="level"?+b.dataset.v:b.dataset.v}
+  else return;
+  save();sync();if(b.dataset.flag!=="letters"&&b.dataset.flag!=="sound")reset()});
+$("open").addEventListener("click",()=>{if(run)reset();sync();$("dlg").showModal()});
+$("close").addEventListener("click",()=>{$("dlg").close();t0=0});
+$("again").addEventListener("click",reset);
+sync();reset();
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

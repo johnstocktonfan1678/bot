@@ -1,8 +1,8 @@
-// Caches all six apps (drills, table, painter, TrainMDF, Say It Backwards, Bike Map) so it runs with no connection after the first visit.
-const CACHE = "nl25-preflop-v9";
-const APPS = ["", "table/", "painter/", "mdf/", "reverse/", "bike/"];
+// Caches all seven apps (drills, table, painter, TrainMDF, Say It Backwards, Bike Map, Note Sprint) so it runs with no connection after the first visit.
+const CACHE = "nl25-preflop-v10";
+const APPS = ["", "table/", "painter/", "mdf/", "reverse/", "bike/", "notes/"];
 const FILES = ["data.js"].concat(...APPS.map(a => [a || "./", a + "index.html", a + "manifest.webmanifest", a + "icon-180.png", a + "icon-512.png"]))
-  .concat(["mdf/engine.js", "mdf/preflop.js", "mdf/ranges.js", "mdf/icon-192.png", "reverse/icon-192.png", "bike/icon-192.png", "bike/engine.js", "bike/app.js", "bike/streets.json"]);
+  .concat(["mdf/engine.js", "mdf/preflop.js", "mdf/ranges.js", "mdf/icon-192.png", "reverse/icon-192.png", "bike/icon-192.png", "notes/icon-192.png", "bike/engine.js", "bike/app.js", "bike/streets.json"]);
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
